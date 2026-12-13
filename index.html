@@ -60,6 +60,12 @@ h1{font-size:42px;line-height:1.05;margin:10px 0 12px}
 .cred{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:12px 16px;margin:14px 0}.cred p{margin:2px 0}
 .warn{background:var(--sun);color:var(--on-sun);border-radius:14px;padding:12px 14px;font-weight:700;margin-top:14px}
 .acts{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.hint{margin:0 0 6px;font-weight:700;color:var(--accent)}
+.sl{display:block;width:100%;height:30px;margin:0 0 12px;background:transparent;-webkit-appearance:none;appearance:none;cursor:pointer}
+.sl::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.sl::-webkit-slider-thumb{-webkit-appearance:none;width:48px;height:22px;margin-top:-7px;border-radius:11px;background:var(--navy);border:3px solid var(--sun)}
+.sl::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.sl::-moz-range-thumb{width:42px;height:16px;border-radius:11px;background:var(--navy);border:3px solid var(--sun)}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:no-preference){.fan img{transition:transform .2s}}
 </style>
@@ -84,8 +90,10 @@ h1{font-size:42px;line-height:1.05;margin:10px 0 12px}
 <section id="v-cat" hidden>
 <a class="back" href="#">Volver al flyer</a>
 <h2 class="fd" style="font-size:34px">Catálogo</h2>
+<p class="hint">Toca una portada para ver la descripción del libro</p>
 <div class="tabs" role="tablist"><button class="tab" role="tab" id="t-j">Hasta 5 años</button><button class="tab" role="tab" id="t-c">Desde 5 años</button></div>
 <div class="chips" id="chips"></div>
+<input type="range" class="sl" id="sl" min="0" max="100" value="0" aria-label="Deslizar entre categorías" hidden>
 <div class="grid" id="grid"></div>
 <div class="pad"></div>
 </section>
@@ -106,8 +114,10 @@ function drawCat(){
  $("#t-j").setAttribute("aria-selected",grp==="j");$("#t-c").setAttribute("aria-selected",grp==="c");
  const list=D.filter(b=>inT(b,grp)),cats=["Todos",...new Set(list.flatMap(b=>b.cat))];
  if(!cats.includes(cat))cat="Todos";
- $("#chips").innerHTML=cats.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join("");
+ const sx=$("#chips").scrollLeft;$("#chips").innerHTML=cats.map(c=>`<button class="chip" data-c="${c}" aria-pressed="${c===cat}">${c}</button>`).join("");
+ $("#chips").scrollLeft=sx;
  $("#grid").innerHTML=list.filter(b=>cat==="Todos"||b.cat.includes(cat)).map(b=>`<div class="book${sel.has(b.k)?" on":""}"><a class="open" href="#libro-${b.k}"><img src="${b.img}" alt="Portada de ${b.t}"><h3>${b.t}</h3><p class="ag">${b.ageTxt}</p><p class="pr">${clp(b.price)}</p></a><button class="add" data-k="${b.k}" aria-pressed="${sel.has(b.k)}">${sel.has(b.k)?"Agregado":"Agregar"}</button></div>`).join("");
+ syncSl();
 }
 function drawBook(b){
  const imgs=[b.img,...b.ins];if(pic>=imgs.length)pic=0;
@@ -140,6 +150,10 @@ function route(){
  if(c)drawCat();bar();scrollTo(0,0);
 }
 function refresh(){const y=scrollY,h=location.hash.slice(1),bk=h.indexOf("libro-")===0?byk(h.slice(6)):null;if(bk)drawBook(bk);else drawCat();bar();scrollTo(0,y)}
+const ch=$("#chips"),sl=$("#sl");
+function syncSl(){const m=ch.scrollWidth-ch.clientWidth;sl.hidden=m<=2;sl.value=m>0?ch.scrollLeft/m*100:0}
+ch.addEventListener("scroll",syncSl);addEventListener("resize",syncSl);
+sl.oninput=()=>{ch.scrollLeft=sl.value/100*(ch.scrollWidth-ch.clientWidth)};
 $("#t-j").onclick=()=>{location.hash="catalogo"};
 $("#t-c").onclick=()=>{location.hash="catalogo-5-9"};
 document.body.addEventListener("click",e=>{
